@@ -85,6 +85,7 @@ Flags are kebab-case on the CLI. All are optional.
 | `--ai` | `-i` | Handle messages with AI |
 | `--auto-read` | `-r` | Auto-read every incoming message |
 | `--auto-correct` | | Auto-correct mistyped command names |
+| `--pipe` | | Enable command piping with `\|` operator |
 | `--story` | `-q` | Auto-download contact stories |
 | `--offline` | `-f` | Set presence to offline |
 | `--no-call` | `-d` | Reject incoming calls |
