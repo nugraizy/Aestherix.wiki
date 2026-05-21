@@ -1,133 +1,63 @@
 # Multi-Instance
 
-Aestherix supports running multiple WhatsApp bot sessions from a single process. The primary bot can spawn sub-bots, each with their own session, prefix, and flags.
-
----
+Aestherix supports running multiple WhatsApp accounts from a single process via the Manager class.
 
 ## How It Works
 
-The `Manager` class (`src/core/manager.js`) holds all `ClientSocket` instances. Each sub-bot:
+- `Manager` holds all `ClientSocket` instances
+- Each instance has its own session, auth, and store
+- Sub-bots are persisted in the `BotInstance` database table
+- On startup, persisted sub-bots are auto-spawned
 
-- Has its own WhatsApp session (separate credentials)
-- Can have different prefix and flags
-- Shares the same database (scoped by `sessionName`)
-- Is managed by the primary bot's owner
+## Adding a Sub-Bot
 
-Sub-bots are persisted in the `BotInstance` database table and auto-start on boot.
-
----
-
-## Commands
-
-### Add a Sub-Bot
+Use the `!addbot` command from the primary bot:
 
 ```
-!addbot <session_name> [--pair-number 628xxx] [--prefix !] [--flags]
+!addbot --pair-number 628123456789
 ```
 
-**Examples:**
+This creates a new `ClientSocket`, pairs it, and saves it to the `BotInstance` table.
 
+## Managing Sub-Bots
+
+| Command | Description |
+|---------|-------------|
+| `!addbot` | Add and pair a new sub-bot |
+| `!removebot <session>` | Remove a sub-bot |
+| `!listbots` | List all active sub-bot instances |
+
+## BotInstance Model
+
+```prisma
+model BotInstance {
+  id          String   @id @default(cuid())
+  sessionName String   @unique
+  flags       Json
+  role        String   @default("sub")
+  pairNumber  String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
 ```
-!addbot shop-bot --pair-number 628123456789 --prefix #
-!addbot helper --pair-number 628987654321 --cool-down --self-mode
-!addbot secondary --pair-number 628111222333 --prefix "!,." --watch
-```
-
-The sub-bot will pair using the provided number and connect with the specified flags.
-
-### Remove a Sub-Bot
-
-```
-!removebot <session_name> [--purge]
-```
-
-- Without `--purge`: disconnects the bot but keeps credentials in the database
-- With `--purge`: disconnects AND deletes all session data from the database
-
-### List Active Bots
-
-```
-!listbots
-```
-
-Shows all running bot instances with their connection status.
-
----
-
-## Sub-Bot Flags
-
-Sub-bots accept the same flags as the primary bot:
-
-```
-!addbot mybot2 --pair-number 628xxx --cool-down --limit-reset --no-logs --prefix "!"
-```
-
-See [[Running the Bot]] for the full flag reference.
-
----
-
-## Auto-Start on Boot
-
-When the primary bot starts, it reads the `BotInstance` table and automatically spawns all sub-bots that have `isActive: true`. This means:
-
-1. You add a bot with `!addbot`
-2. It's saved to the database
-3. Next time the primary bot restarts, the sub-bot auto-connects
-
----
 
 ## Sub-Bot Blocking
 
-The `Router` class handles sub-bot command permissions:
-
-- Sub-bots can be blocked from certain commands
-- The primary bot's owner controls which commands sub-bots can access
-- `router.isBlocked(command)` checks permissions before execution
-
----
-
-## Architecture
-
-```
-Primary Bot (node . main-session)
-├── Manager
-│   ├── main-session (ClientSocket) — primary
-│   ├── shop-bot (ClientSocket) — sub-bot
-│   └── helper (ClientSocket) — sub-bot
-└── Shared Resources
-    ├── Database (Prisma)
-    ├── Dashboard
-    └── Command Registry
-```
-
-Each sub-bot has:
-- Its own `ClientSocket` (WebSocket connection to WhatsApp)
-- Its own `Auth` instance (credentials scoped by session name)
-- Its own `EventHandler` and `Router`
-- Access to the shared command registry
-
----
+The `Router` class controls which commands sub-bots can execute:
+- `router.isBlocked(command)` checks if a command is restricted for sub-bots
+- Owner-only and dangerous commands are blocked by default
+- Configure via the dashboard or programmatically
 
 ## Database Scoping
 
-Multi-instance data isolation:
+Models with a `sessionName` field are scoped per-bot:
+- `UserLimit` — each bot tracks its own user limits
+- `Contact` — each bot has its own contact cache
+- `SettingsManager` — group settings are per-bot
+- `DashboardKV` — dashboard state is per-bot
 
-| Data | Scoping |
-|------|---------|
-| Session credentials | Per-bot (`sessionId` prefix) |
-| User limits | Per-bot (`sessionName` field) |
-| Contacts | Per-bot (`sessionName` field) |
-| Group settings | Per-bot (`sessionName` field) |
-| Dashboard KV | Per-bot (`sessionName` field) |
-| Banned users | Shared (global bans) |
-| Command usage | Shared |
-| Bot instances | Shared |
+Shared models (like `BannedUser`, `CommandUsage`) apply across all instances.
 
----
+## Auto-Start on Boot
 
-## Limits
-
-- There's no hard limit on sub-bot count, but each consumes a WebSocket connection and memory
-- Each sub-bot needs its own WhatsApp number
-- All sub-bots share the same Node.js process (single event loop)
-- For heavy workloads, consider running separate processes with PM2 instead
+When the primary bot connects, `spawnPersistedSubBots()` queries the `BotInstance` table for all `isActive: true` entries and spawns them automatically.

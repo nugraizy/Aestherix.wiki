@@ -1,168 +1,74 @@
 # Configuration
 
-Aestherix is configured through two files: `.env` for secrets/infrastructure and `settings.json` for bot behavior.
+## settings.json
 
----
+Located at `src/helper/config/settings.json`. Core bot configuration:
 
-## Environment Variables (`.env`)
+| Field | Type | Description |
+|-------|------|-------------|
+| `owner_number` | string | Primary owner phone number (E.164 without +) |
+| `team_number` | string[] | Additional owner numbers |
+| `main_session` | string | Default session name when none provided via CLI |
+| `maintenance` | boolean | Maintenance mode toggle |
+| `max_group` | number | Maximum groups the bot can join |
+| `min_members` | number | Minimum group members to stay |
+| `limit` | number | Default command limit per user |
+| `packname` | string | Sticker pack name |
+| `author` | string | Sticker author name |
+| `logger_theme` | string | Terminal color theme (`dracula`, `catppuccin`, `cyberpunk`, `synthwave`) |
+| `prefix.pref` | string | Default prefix character |
+| `prefix.multi` | boolean | Enable multi-character prefix |
+| `prefix.nopref` | boolean | No-prefix mode (all text triggers commands) |
 
-Copy `example.env` to `.env` and fill in what you need. Only the database variables are strictly required.
+## Environment Variables
 
-### Database (required)
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_PROVIDER` | ✓ | `postgresql`, `mysql`, `sqlite`, or `mongodb` |
+| `DATABASE_URL` | ✓ | Connection string for your database |
+| `DASHBOARD_PORT` | | Dashboard server port (default: 4000) |
+| `DASHBOARD_BRIDGE_PORT` | | Bot-dashboard bridge port (default: 4010) |
+| `DASHBOARD_BRIDGE_TOKEN` | ✓ | Shared secret between bot and dashboard |
+| `DASHBOARD_EMBEDDED` | | `1` = embedded (default), `0` = standalone |
+| `INSTAGRAM_USERNAME` | | Instagram session username |
+| `INSTAGRAM_PASSWORD` | | Instagram session password |
+| `PAIR_NUMBER` | | Phone number for pairing mode |
+| `GITHUB_AUTH_TOKEN` | | GitHub token for changelog/contributors |
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_PROVIDER` | `postgresql` \| `mysql` \| `sqlite` \| `mongodb` |
-| `DATABASE_URL` | Connection string for your chosen provider |
+## CLI Flags
 
-### Dashboard
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--prefix` | `-p` | Custom prefix(es), comma-separated |
+| `--readOnly` | `-y` | Ignore all commands, read chat only |
+| `--autoRead` | `-r` | Auto-read every incoming message |
+| `--restrict` | `-e` | Ignore moderator commands |
+| `--selfMode` | `-s` | Only owner and bot can use commands |
+| `--debugMode` | `-g` | Show full message metadata in logs |
+| `--multiCmd` | `-m` | Enable multi-cmd with `&&` separator |
+| `--watch` | `-w` | Watch files and hot-reload on change |
+| `--coolDown` | `-c` | Enable command cooldowns |
+| `--ai` | `-i` | Handle messages with AI |
+| `--limitReset` | `-l` | Auto-reset user limits |
+| `--resetOnStart` | `-x` | Reset DB connections on start |
+| `--noLimit` | `-u` | Disable command limits |
+| `--pairMode` | `-z` | Pair number with code |
+| `--pairNumber` | `-j` | Use specific number for pairing |
+| `--story` | `-q` | Auto-download stories |
+| `--offline` | `-f` | Set presence to offline |
+| `--noCall` | `-d` | Reject incoming calls |
+| `--printSelf` | `-v` | Print host's own messages |
+| `--pipe` | | Enable command piping with `\|` |
+| `--spin` | | Enable loading spinners |
+| `--rainbow` | `-b` | Rainbow-colored logs |
+| `--trace` | `-t` | Show errors |
+| `--onlyLogs` | `-o` | Show logs only, ignore messages |
+| `--noLogs` | `-n` | Suppress logs, still respond |
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DASHBOARD_PORT` | `4000` | HTTP port for the web dashboard |
-| `DASHBOARD_EMBEDDED` | `1` | Set `0` to disable embedded dashboard (PM2 split mode) |
-| `DASHBOARD_BRIDGE_PORT` | `4010` | Internal bridge port between bot and standalone dashboard |
+## Prefix Resolution Order
 
-### GitHub (webhook & auth)
-
-| Variable | Description |
-|----------|-------------|
-| `GITHUB_CLIENT_ID` | OAuth app client ID |
-| `GITHUB_SECRET` | OAuth app secret |
-| `GITHUB_ACCESS` | Personal access token |
-| `GITHUB_AUTH_TOKEN` | Auth token for API calls |
-| `GITHUB_SECRET_WEBHOOK` | Webhook signature secret |
-
-### Social Media & Messaging
-
-| Variable | Description |
-|----------|-------------|
-| `TWITTER_COOKIE` | Twitter session cookie for downloads/lookups |
-| `TWITTER_API_KEY` | Twitter API key |
-| `TWITTER_API_KEY_SECRET` | Twitter API secret |
-| `TWITTER_ACCESS_TOKEN` | Twitter access token |
-| `TWITTER_GUEST_ACCESS_TOKEN` | Twitter guest token |
-| `INSTAGRAM_SESI` | Instagram session ID |
-| `INSTAGRAM_USERNAME` | Instagram username |
-| `INSTAGRAM_PASSWORD` | Instagram password |
-| `TELEGRAM_TOKEN` | Telegram bot token |
-| `SPOTIFY_CLIENT_ID` | Spotify app client ID |
-| `SPOTIFY_CLIENT_SECRET` | Spotify app secret |
-| `SPOTIFY_REFRESH_TOKEN` | Spotify refresh token |
-| `SPOTIFY_ACCESS_TOKEN` | Spotify access token |
-| `SPOTIFY_DEVICE_ID` | Spotify device ID for playback |
-| `PINTEREST_COOKIE` | Pinterest session cookie |
-| `YOUTUBE_AUTH` | YouTube auth cookie |
-| `MAL_ID` | MyAnimeList client ID |
-| `MAL_SECRET` | MyAnimeList client secret |
-| `MAL_REFRESH` | MyAnimeList refresh token |
-| `MAL_ACCESS` | MyAnimeList access token |
-
-### APIs & Services
-
-| Variable | Description |
-|----------|-------------|
-| `OPENAI_KEY` | OpenAI API key (AI commands) |
-| `WEATHER_KEY` | Weather API key |
-| `ARQ_KEY` | ARQ API key |
-| `RAPID_TOKEN` | RapidAPI token |
-| `PEXEL_TOKEN` | Pexels API key |
-| `FLICKR_KEY` | Flickr API key |
-| `FLICKR_SECRET` | Flickr API secret |
-| `REMOVEBG_KEY` | Remove.bg API key |
-| `WEB_SCREENSHOT_KEY` | Web screenshot service key |
-| `DEEP_KEY` | DeepL translation key |
-| `UBERDUCK_BASIC` | Uberduck TTS auth |
-| `ACR_HOST` | ACRCloud host (song identification) |
-
-### Cookies & Sessions
-
-| Variable | Description |
-|----------|-------------|
-| `BING_COOKIE` | Bing session cookie |
-| `COOKIE_BRAINANS_COM` | Brainans session cookie |
-| `COOKIE_TIKTOK_COM` | TikTok session cookie |
-
-### Messaging Infrastructure
-
-| Variable | Description |
-|----------|-------------|
-| `MQTT_URL` | MQTT broker URL |
-| `MQTT_SPOTIFY_BIO` | MQTT topic for Spotify bio updates |
-| `MQTT_SPOTIFY_PLAYBACK` | MQTT topic for Spotify playback |
-| `MQTT_FREEGAME` | MQTT topic for free game notifications |
-
-> **Tip:** The bot boots fine with most variables empty. Features that need a missing credential will simply fail gracefully when invoked.
-
----
-
-## Bot Settings (`src/helper/config/settings.json`)
-
-This file controls runtime behavior. It can be edited manually or via the [[Dashboard]].
-
-### Full Reference
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `main_host_number` | string | — | Primary host WhatsApp number (digits only) |
-| `backups_host_numbers` | string[] | `[]` | Secondary numbers allowed to pair |
-| `owner_number` | string | — | Owner JID (e.g. `628xxx@s.whatsapp.net`) |
-| `team_number` | string[] | `[]` | Extra JIDs treated as owners |
-| `state` | string | `"public"` | `"public"` or `"private"` (blocks non-owner usage) |
-| `maintenance` | boolean | `false` | Reply with maintenance notice instead of running commands |
-| `main_session` | string | `"Session-debug"` | Default session name when none passed on CLI |
-| `max_group` | number | `20` | Max groups the bot will join |
-| `min_members` | number | `20` | Minimum group members for moderation features |
-| `limit` | number | `30` | Default per-user command limit per reset window |
-| `reset_time.minute` | string | `"6"` | Minute when daily limits reset |
-| `reset_time.hour` | string | `"00"` | Hour (24h) when daily limits reset |
-| `tebak_gambar.expired_time` | number | `20` | Seconds before a Tebak Gambar round expires |
-| `prefix.multi` | boolean | `true` | Enable multi-prefix matching |
-| `prefix.nopref` | boolean | `false` | Treat every message as a command |
-| `prefix.pref` | string | `"."` | Base prefix character |
-| `prefix.customPrefixes` | string[] | `[]` | Extra prefix characters for multi mode |
-| `debugger` | boolean | `false` | Verbose internal logs |
-| `logger_theme` | string | `"catppuccin"` | Log theme: `dracula`, `synthwave`, `cyberpunk2077`, `catppuccin` |
-| `delay` | number | `2` | Seconds between outgoing messages |
-| `best_time` | number | `1.638` | Best connection time (auto-updated) |
-
-### Example
-
-```json
-{
-  "main_host_number": "628123456789",
-  "owner_number": "628123456789@s.whatsapp.net",
-  "team_number": [],
-  "state": "public",
-  "main_session": "mybot",
-  "limit": 50,
-  "prefix": {
-    "multi": true,
-    "nopref": false,
-    "pref": "!",
-    "customPrefixes": [".", "#"]
-  },
-  "logger_theme": "dracula"
-}
-```
-
----
-
-## Prefix Modes
-
-| Mode | Triggers on | Example |
-|------|-------------|---------|
-| **Single** | Message starts with `prefix.pref` | `.ping` |
-| **Multi** | Starts with `pref` or any `customPrefixes` char | `!ping`, `.ping`, `#ping` |
-| **No prefix** | Every message is evaluated | `ping` |
-
-### Priority order
-
-1. `--prefix` CLI flag overrides everything (comma-separated = multi mode)
-2. `prefix.multi: true` → multi mode
-3. `prefix.nopref: true` → no-prefix mode
-4. Neither → single mode using `prefix.pref`
-
-> If both `multi` and `nopref` are `true`, the bot logs a warning and falls back to multi.
-
-The prefix can also be changed live from the [[Dashboard]] under Settings > Prefix.
+1. `--prefix` flag + `settings.prefix.multi: true` → combined
+2. `--prefix` flag + `settings.prefix.multi: false` → CLI only
+3. No flag + `settings.prefix.multi: true` → multi-char set
+4. No flag + `settings.prefix.nopref: true` → no prefix
+5. No flag + both false → uses `settings.prefix.pref` (default `.`)

@@ -1,148 +1,98 @@
 # Dashboard
 
-Aestherix includes a real-time web dashboard for monitoring and controlling the bot without touching the terminal.
+Real-time control panel for the bot. Built with Svelte 5 + Vite (frontend) and Express + Socket.IO (backend).
 
 **Live demo:** [aestherix.dev](https://aestherix.dev/)
 
----
+## Features
 
-## Setup
-
-The dashboard runs on `DASHBOARD_PORT` (default `4000`). No extra setup needed — it's embedded in the bot process by default.
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DASHBOARD_PORT` | `4000` | Dashboard HTTP port |
-| `DASHBOARD_EMBEDDED` | `1` | `0` to disable embedded mode |
-| `DASHBOARD_BRIDGE_PORT` | `4010` | Bridge port for standalone mode |
-
-### Running
-
-| Mode | Command | Description |
-|------|---------|-------------|
-| Embedded | `node . mybot` | Dashboard runs inside the bot process |
-| Standalone | `npm run start:dashboard` | Dashboard only, connects to bot via bridge |
-| PM2 Split | `npm run pm2:split` | Both as separate PM2 processes |
-
-When running embedded, the bot exposes an internal bridge on port `4010` so a standalone dashboard process can communicate with the live bot.
-
----
-
-## Panels
-
-### Controls
-
-- Toggle boolean CLI flags at runtime (e.g. `--cool-down`, `--self-mode`, `--ai`)
-- Enable/disable individual commands without restarting
-- Changes persist to the database via `DashboardKV`
-
-### Status
-
-- Connection state (connected, connecting, disconnected)
-- Memory and CPU usage
-- Uptime and message rate
-- Real-time charts via Socket.IO
-
-### Audit
-
-- Log of all admin actions performed via the dashboard
-- Who did what, when
-- Stored in `DashboardAuditLog` table
-
-### Logs
-
-- Live stream of bot logs
-- Filterable by level
-- Up to 500 entries in memory buffer
-
-### Settings
-
-- **Prefix configuration** — switch between single, multi, or no-prefix mode
-- Custom prefix characters
-- Polling intervals and chart history
-- Changes persist to `settings.json`
-
----
+- Toggle CLI flags and commands at runtime
+- Configure prefix mode with custom characters
+- Live status, CPU/memory metrics, log streaming
+- Audit trail of all admin actions
+- File editor with CodeMirror 6 (syntax highlighting, diff panel, Ctrl+F search)
+- Profile picture album with color palette extraction
+- Group management (participants, settings)
+- Message log viewer
+- Broadcast system
+- User management (limits, premium, ban, block)
 
 ## Authentication
 
 ### Owner Login
+1. Enter your phone number on the login page
+2. A WhatsApp confirmation button is sent to your number
+3. Tap "Confirm" on WhatsApp
+4. Session cookie is set (persisted in DB)
 
-1. Click "Login" on the dashboard
-2. An OTP is sent to the owner's WhatsApp number
-3. Enter the OTP to authenticate
-4. Session cookie is issued for subsequent requests
+### Viewer Login
+- No phone required — read-only access to status, logs, and albums
 
-### Admin Sessions
+### Roles
+| Role | Access |
+|------|--------|
+| `superOwner` | Full access + env, sessions, broadcast, purge |
+| `owner` | Full access to commands, flags, users, groups |
+| `groupAdmin` | Manage groups they admin |
+| `viewer` | Read-only (status, logs, albums) |
 
-- After owner login, a `DashboardSession` record is created
-- Session cookies gate admin-level endpoints
-- Sessions have configurable expiry
+## Architecture
 
-### Security
+```
+Browser (Svelte 5)
+    ↕ Socket.IO + REST
+Dashboard Server (Express, port 4000)
+    ↕ HTTP bridge (port 4010)
+Bot Process (Baileys + WhatsApp)
+```
 
-- OTPs are stored in `DashboardOtp` table with expiry
-- Failed attempts are tracked in `DashboardBlocklist`
-- All actions are logged in the audit trail
+### Embedded Mode (default)
+Bot and dashboard run in the same process. Dashboard starts after WhatsApp connects.
 
----
+### Split Mode (PM2)
+Separate processes. Dashboard communicates with bot via authenticated HTTP bridge on port 4010.
 
 ## REST API
 
-All endpoints are under `/api/dashboard/`.
+All endpoints under `/api/dashboard/`:
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/prefix` | Dashboard | Get current prefix config |
-| `POST` | `/prefix` | Owner | Update prefix (persists to settings.json) |
-| `GET` | `/flags` | Dashboard | List all boolean flags and states |
-| `POST` | `/flags/:name` | Owner | Toggle a boolean flag |
-| `GET` | `/commands` | Dashboard | List all commands with usage counts |
-| `POST` | `/commands/:name` | Owner | Enable/disable a command |
-| `GET` | `/users` | Dashboard | List users with limits and roles |
-| `POST` | `/users/:jid/limit` | Owner | Set user command limit |
-| `POST` | `/bot/restart` | Owner | Restart the bot |
-| `GET` | `/audit` | Dashboard | Audit log entries |
+| Endpoint | Auth | Description |
+|----------|------|-------------|
+| `GET /prefix` | Dashboard | Current prefix config |
+| `POST /prefix` | Owner | Update prefix |
+| `GET /flags` | Dashboard | List boolean flags |
+| `POST /flags/:name` | Owner | Toggle a flag |
+| `GET /commands` | Dashboard | List commands with usage |
+| `POST /commands/:name` | Owner | Enable/disable command |
+| `GET /users` | Dashboard | List users |
+| `GET /groups` | Dashboard | List groups |
+| `GET /groups/:id/info` | Dashboard | Group participants |
+| `GET /messages` | Owner | Message logs |
+| `GET /audit` | Dashboard | Audit log |
+| `POST /bot/restart` | Owner | Restart bot |
+| `GET /editor/tree` | Owner | File tree |
+| `GET /editor/file` | Owner | Read file |
+| `POST /editor/file` | Owner | Save file |
+| `POST /editor/format` | Owner | Format with Prettier |
 
----
+## Socket.IO Events
 
-## Socket.IO Rooms
+| Event | Direction | Description |
+|-------|-----------|-------------|
+| `dashboard:status` | Server → Client | Bot status, metrics (every 1s) |
+| `dashboard:logs` | Server → Client | Log entries (every 1.2s) |
+| `dashboard:commands` | Server → Client | Command list updates |
+| `dashboard:flags` | Server → Client | Flag state updates |
+| `dashboard:users` | Server → Client | User list updates |
+| `dashboard:audit` | Server → Client | New audit entries |
+| `dashboard:profile-pictures` | Server → Client | Latest profile picture |
 
-Real-time updates are delivered via Socket.IO rooms:
+## Building the Frontend
 
-| Room | Data |
-|------|------|
-| `dashboard:status` | Connection state, uptime, memory, CPU |
-| `dashboard:commands` | Command list with enable/disable state |
-| `dashboard:users` | User list with limits and roles |
-| `dashboard:logs` | Live log stream |
-| `dashboard:confirmation:*` | Confirmation bridge for owner actions |
+```sh
+npm run dashboard:install   # install client deps (first time)
+npm run dashboard:build     # production build → dashboard/client/dist/
+npm run dashboard:dev       # Vite dev server with HMR
+```
 
----
-
-## Dashboard Monitor
-
-The dashboard monitor (`src/core/dashboard/monitor.js`) handles state persistence:
-
-- **`applyPersistedFlags()`** — On startup, loads saved flag states from DB. CLI flags take priority; DB values fill in the rest.
-- **`setDashboardCommandState()`** — Enable/disable commands, persisted to `DashboardKV`.
-- **`setDashboardFlagState()`** — Toggle flags, persisted to `DashboardKV`.
-- **`pushDashboardLog()`** — Adds entries to the in-memory log buffer (max 500).
-
----
-
-## Frontend
-
-The dashboard frontend lives in `public/dashboard/` and is served statically:
-
-| File | Purpose |
-|------|---------|
-| `index.html` | Main UI |
-| `app.js` | Frontend logic (polling, Socket.IO, rendering) |
-| `styles.css` | All styling |
-| `app/state.js` | Reactive state management |
-| `app/dom.js` | Cached DOM references |
-| `app/constants.js` | Storage keys, routes |
-| `app/formatters.js` | Text rendering utilities |
+The built `dist/` is served by the Express server at `/dashboard`.
