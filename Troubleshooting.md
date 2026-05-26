@@ -16,6 +16,13 @@ Install build tools:
 - **Windows:** Included in `install.ps1`
 - **Linux:** `sudo apt install webp`
 
+### `gl` (headless-gl) build errors
+The `gl` package provides WebGL for mesh gradient rendering.
+- **Linux:** `sudo apt install libgl1-mesa-dev libxi-dev libxext-dev`
+- **Windows:** Ensure Visual Studio Build Tools with C++ workload is installed
+- **macOS:** `xcode-select --install`
+- If prebuilt binaries fail: `npm install --build-from-source gl`
+
 ## Connection Issues
 
 ### "Connection closed" on startup

@@ -7,6 +7,8 @@
 - **Git**
 - **FFmpeg** (for media processing)
 - **libwebp** (for sticker conversion)
+- **OpenGL dev libraries** (for mesh gradient rendering)
+- **C++ build tools** (for native addons)
 
 ## Clone & Install
 
@@ -18,11 +20,25 @@ npm install
 
 ## Platform-Specific Dependencies
 
-### Linux / macOS
+### Linux (Ubuntu / Debian)
 
 ```sh
 chmod +x ./doc/install/install.sh
 ./doc/install/install.sh
+```
+
+Or manually:
+```sh
+sudo apt install gcc g++ make python3 ffmpeg libgl1-mesa-dev libxi-dev libxext-dev \
+  libjpeg-dev libpng-dev libtiff-dev libgif-dev librsvg2-dev pkg-config \
+  build-essential libcairo2-dev libpixman-1-dev libpango1.0-dev
+```
+
+### Linux (Arch)
+
+```sh
+sudo pacman -S --needed base-devel ffmpeg mesa libxi libxext libjpeg libpng \
+  libtiff giflib librsvg pkgconf cairo pixman pango libheif libde265 imagemagick libwebp
 ```
 
 ### Windows (as Administrator)
@@ -31,7 +47,14 @@ chmod +x ./doc/install/install.sh
 .\doc\install\install.ps1
 ```
 
-This installs build tools, FFmpeg, and libwebp.
+Requires [Visual Studio Build Tools](https://aka.ms/vs/17/release/vs_buildtools.exe) with **"Desktop development with C++"** workload.
+
+### macOS
+
+```sh
+xcode-select --install
+brew install ffmpeg webp
+```
 
 ## Environment Variables
 
